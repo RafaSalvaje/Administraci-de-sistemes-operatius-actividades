@@ -1,15 +1,16 @@
 ---
-- name: Instal·lar MariaDB
+- name: Instal·lar i configurar MariaDB a Alpine
   hosts: srv2-alpine
   become: true
   tasks:
-    - name: Habilitar el repositori community
+    - name: Habilitar el repositori community d'Alpine
       ansible.builtin.lineinfile:
         path: /etc/apk/repositories
-        regexp: '^#http://dl-cdn.alpinelinux.org/alpine/v3.22/community'
-        line: 'http://dl-cdn.alpinelinux.org/alpine/v3.22/community'
+        regexp: '^#?(http://dl-cdn\.alpinelinux\.org/alpine/[^/]+/community)'
+        line: '\1'
+        backrefs: true
 
-    - name: Instal·lar mariadb al servidor Alpine
+    - name: Instal·lar MariaDB i connectors Python a Alpine
       community.general.apk:
         name:
           - mariadb
@@ -18,85 +19,93 @@
         update_cache: true
         state: present
 
-    - name: Inicialitzar la base de dades
+    - name: Assegurar el directori del socket de MariaDB
+      ansible.builtin.file:
+        path: /run/mysqld
+        state: directory
+        owner: mysql
+        group: mysql
+        mode: '0755'
+
+    - name: Inicialitzar el directori de dades de MariaDB
       ansible.builtin.command: mysql_install_db --user=mysql --datadir=/var/lib/mysql
       args:
         creates: /var/lib/mysql/mysql
-
-    - name: Arrencar el servei MariaDB
-      ansible.builtin.service:
-        name: mariadb
-        state: started
-        enabled: true
-
-    - name: Informar la contrasenya de root
-      community.mysql.mysql_user:
-        name: root
-        host: localhost
-        password: "{{ db_root_password }}"
-        state: present
-      ignore_errors: true
-
-    - name: Eliminar usuaris anonims de MariaDB per evitar conflictes de connexio
-      community.mysql.mysql_user:
-        name: ''
-        host_all: true
-        state: absent
-        login_user: root
-        login_password: "{{ db_root_password }}"
-
-    - name: Crear la BBDD
-      community.mysql.mysql_db:
-        name: "{{ db_name }}"
-        state: present
-        login_user: root
-        login_password: "{{ db_root_password }}"
-
-    - name: Crear usuari de base de dades i assignar privilegis
-      community.mysql.mysql_user:
-        name: "{{ db_user }}"
-        password: "{{ db_password }}"
-        host: "{{ db_remote_access_host }}"
-        priv: "{{ db_name }}.*:ALL"
-        state: present
-        login_user: root
-        login_password: "{{ db_root_password }}"
-
-    - name: Desplegar script SQL per crear la taula i dades de mostra
-      ansible.builtin.template:
-        src: templates/my_database_setup.sql.j2
-        dest: /tmp/my_database_setup.sql
-        mode: '0644'
-
-    - name: Executar script SQL per crear la taula i dades de mostra
-      community.mysql.mysql_db:
-        name: "{{ db_name }}"
-        state: import
-        target: /tmp/my_database_setup.sql
-        login_user: root
-        login_password: "{{ db_root_password }}"
-        login_unix_socket: /var/run/mysqld/mysqld.sock
-
-    - name: Eliminar el fitxer SQL temporal
-      ansible.builtin.file:
-        path: /tmp/my_database_setup.sql
-        state: absent
 
     - name: Configurar MariaDB per escoltar en totes les interfícies de xarxa
       ansible.builtin.lineinfile:
         path: /etc/my.cnf.d/mariadb-server.cnf
         regexp: '^#?\s*bind-address'
         line: 'bind-address=0.0.0.0'
-        backup: true
 
-    - name: Habilitar la connectivitat per xarxa
+    - name: Habilitar la connectivitat per xarxa (desactivar skip-networking)
       ansible.builtin.lineinfile:
         path: /etc/my.cnf.d/mariadb-server.cnf
         regexp: '^skip-networking'
         line: '#skip-networking'
-        backup: true
 
-    - name: Reiniciar MariaDB
+    - name: Arrencar i habilitar el servei MariaDB
+      ansible.builtin.service:
+        name: mariadb
+        state: started
+        enabled: true
+
+    - name: Establir la contrasenya de root de MariaDB
+      community.mysql.mysql_user:
+        name: root
+        host: localhost
+        password: "{{ db_root_password }}"
+        login_user: root
+        login_password: "{{ db_root_password }}"
+        check_implicit_admin: true
+        state: present
+
+    - name: Eliminar usuaris anònims de MariaDB
+      community.mysql.mysql_user:
+        name: ''
+        host_all: true
+        login_user: root
+        login_password: "{{ db_root_password }}"
+        state: absent
+
+    - name: Crear la base de dades
+      community.mysql.mysql_db:
+        name: "{{ db_name }}"
+        login_user: root
+        login_password: "{{ db_root_password }}"
+        state: present
+
+    - name: Crear l'usuari de la base de dades amb privilegis remots
+      community.mysql.mysql_user:
+        name: "{{ db_user }}"
+        password: "{{ db_password }}"
+        host: "{{ db_remote_access_host }}"
+        priv: "{{ db_name }}.*:ALL"
+        append_privs: true
+        login_user: root
+        login_password: "{{ db_root_password }}"
+        state: present
+
+    - name: Desplegar la plantilla SQL de creació de taula i dades
+      ansible.builtin.template:
+        src: templates/my_database_setup.sql.j2
+        dest: /tmp/my_database_setup.sql
+        mode: '0644'
+
+    - name: Importar l'script SQL dins de la base de dades
+      community.mysql.mysql_db:
+        name: "{{ db_name }}"
+        state: import
+        target: /tmp/my_database_setup.sql
+        login_user: root
+        login_password: "{{ db_root_password }}"
+
+    - name: Eliminar el fitxer SQL temporal
+      ansible.builtin.file:
+        path: /tmp/my_database_setup.sql
+        state: absent
+
+    - name: Reiniciar MariaDB per aplicar tots els canvis
       ansible.builtin.service:
         name: mariadb
         state: restarted
