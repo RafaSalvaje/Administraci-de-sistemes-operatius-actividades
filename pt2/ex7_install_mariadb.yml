@@ -37,6 +37,14 @@
         state: present
       ignore_errors: true
 
+    - name: Eliminar usuaris anonims de MariaDB per evitar conflictes de connexio
+      community.mysql.mysql_user:
+        name: ''
+        host_all: true
+        state: absent
+        login_user: root
+        login_password: "{{ db_root_password }}"
+
     - name: Crear la BBDD
       community.mysql.mysql_db:
         name: "{{ db_name }}"
