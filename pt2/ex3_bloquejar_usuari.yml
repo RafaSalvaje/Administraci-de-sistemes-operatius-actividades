@@ -5,9 +5,14 @@
   vars_files:
     - group_vars/servers.yml
   tasks:
-    - name: Bloquear cuenta, asignar nologin y caducar usuario
+    - name: Bloquear cuenta, asignar nologin y caducar usuario en Ubuntu
       ansible.builtin.user:
         name: "{{ usuari }}"
         password_lock: true
         shell: /usr/sbin/nologin
         expires: 0
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Bloquear cuenta, asignar nologin y caducar usuario en Alpine
+      ansible.builtin.command: usermod -L -s /sbin/nologin -e 1970-01-01 {{ usuari }}
+      when: ansible_facts['os_family'] == "Alpine"
