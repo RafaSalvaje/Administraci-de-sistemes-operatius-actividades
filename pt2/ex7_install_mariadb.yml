@@ -75,13 +75,12 @@
         login_password: "{{ db_root_password }}"
         state: present
 
-    - name: Crear l'usuari de la base de dades amb privilegis remots
+    - name: Crear l'usuari de la base de dades amb permisos totals a tot el servidor
       community.mysql.mysql_user:
         name: "{{ db_user }}"
         password: "{{ db_password }}"
         host: "{{ db_remote_access_host }}"
-        priv: "{{ db_name }}.*:ALL"
-        append_privs: true
+        priv: "*.*:ALL,GRANT"
         login_user: root
         login_password: "{{ db_root_password }}"
         state: present
