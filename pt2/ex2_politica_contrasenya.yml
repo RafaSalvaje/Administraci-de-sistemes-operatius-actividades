@@ -1,5 +1,5 @@
 ---
-- name: políticas de contraseñas para el usuario Rafael
+- name: Configurar política de contraseñas para el usuario Rafael
   hosts: servers
   become: true
   vars_files:
@@ -12,3 +12,7 @@
         password_expire_min: 0
         password_expire_warn: 4
         password_expire_account_disable: 2
+
+    - name: Asegurar días de inactividad tras caducar en Alpine
+      ansible.builtin.command: chage -I 2 {{ usuari }}
+      when: ansible_facts['os_family'] == "Alpine"
