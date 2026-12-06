@@ -1,0 +1,26 @@
+---
+- name: Alta masiva de usuarios desde CSV
+  hosts: servers
+  become: true
+  tasks:
+    - name: Leer los usuarios del archivo CSV
+      community.general.read_csv:
+        path: usuaris.csv
+        fieldnames: Nom,UID,Shell,Password
+        delimiter: ','
+      register: usuaris
+      become: false
+      delegate_to: localhost
+
+    - name: Crear usuarios filtrando longitud y gestionando campos vacíos
+      ansible.builtin.user:
+        name: "{{ item.Nom | trim }}"
+        uid: "{{ (item.UID | trim) if (item.UID is defined and (item.UID | trim | length > 0)) else omit }}"
+        shell: "{{ (item.Shell | trim) | default('/bin/bash', true) }}"
+        password: "{{ (item.Password | trim) | password_hash('sha512') }}"
+        state: present
+      loop: "{{ usuaris.list }}"
+      when:
+        - item.Nom is defined
+        - (item.Nom | trim | length) > 4
+      no_log: true

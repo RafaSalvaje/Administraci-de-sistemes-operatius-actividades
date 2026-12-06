@@ -1,0 +1,31 @@
+---
+- name: Instalar bash en Alpine y Nginx en ambos servidores
+  hosts: servers
+  become: true
+  tasks:
+    - name: Instalar /bin/bash solo en Alpine
+      community.general.apk:
+        name: bash
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Alpine"
+
+    - name: Instalar Nginx en Alpine
+      community.general.apk:
+        name: nginx
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Alpine"
+
+    - name: Instalar Nginx en Ubuntu (Debian)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Iniciar y habilitar el servicio Nginx en ambos nodos
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true

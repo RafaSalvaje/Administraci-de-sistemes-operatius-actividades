@@ -1,0 +1,14 @@
+---
+- name: políticas de contraseñas para el usuario Rafael
+  hosts: servers
+  become: true
+  vars_files:
+    - group_vars/servers.yml
+  tasks:
+    - name: Aplicar política de caducidad y advertencia de contraseña
+      ansible.builtin.user:
+        name: "{{ usuari }}"
+        password_expire_max: 90
+        password_expire_min: 0
+        password_expire_warn: 4
+        password_expire_account_disable: 2

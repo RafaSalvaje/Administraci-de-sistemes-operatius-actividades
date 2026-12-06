@@ -1,0 +1,13 @@
+---
+- name: Bloquear usuario, anular shell y caducar cuenta
+  hosts: servers
+  become: true
+  vars_files:
+    - group_vars/servers.yml
+  tasks:
+    - name: Bloquear cuenta, asignar nologin y caducar usuario
+      ansible.builtin.user:
+        name: "{{ usuari }}"
+        password_lock: true
+        shell: /usr/sbin/nologin
+        expires: 0

@@ -1,0 +1,10 @@
+---
+- name: Recuperar un fichero remoto desde srv1ubuntu hacia master
+  hosts: srv1ubuntu
+  become: true
+  tasks:
+    - name: Copiar /etc/hostname de srv1ubuntu al home de isard en master
+      ansible.builtin.fetch:
+        src: /etc/hostname
+        dest: /home/isard/hostname_srv1ubuntu.txt
+        flat: true

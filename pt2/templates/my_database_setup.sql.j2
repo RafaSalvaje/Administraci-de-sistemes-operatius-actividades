@@ -1,0 +1,26 @@
+USE {{ db_name }};
+
+CREATE TABLE IF NOT EXISTS productes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(255) NOT NULL,
+    descripcio TEXT,
+    preu DECIMAL(10,2) NOT NULL
+);
+
+INSERT INTO productes (nom, descripcio, preu)
+SELECT * FROM (SELECT 'Ordinador Portatil', 'Potent ordinador per a tasques diaries', 999.99) AS tmp
+WHERE NOT EXISTS (
+    SELECT 1 FROM productes WHERE nom = 'Ordinador Portatil'
+);
+
+INSERT INTO productes (nom, descripcio, preu)
+SELECT * FROM (SELECT 'Teclat Mecanic', 'Teclat amb interruptors tactils', 75.00) AS tmp
+WHERE NOT EXISTS (
+    SELECT 1 FROM productes WHERE nom = 'Teclat Mecanic'
+);
+
+INSERT INTO productes (nom, descripcio, preu)
+SELECT * FROM (SELECT 'Ratoli Inalambric', 'Ratoli ergonomic amb bateria de llarga durada', 25.50) AS tmp
+WHERE NOT EXISTS (
+    SELECT 1 FROM productes WHERE nom = 'Ratoli Inalambric'
+);
