@@ -6,7 +6,7 @@
     - name: Habilitar el repositori community
       ansible.builtin.lineinfile:
         path: /etc/apk/repositories
-        regexp: '^#http://dl-cdn.alpinux.org/alpine/v3.22/community'
+        regexp: '^#http://dl-cdn.alpinelinux.org/alpine/v3.22/community'
         line: 'http://dl-cdn.alpinelinux.org/alpine/v3.22/community'
 
     - name: Instal·lar mariadb al servidor Alpine
@@ -65,8 +65,8 @@
         name: "{{ db_name }}"
         state: import
         target: /tmp/my_database_setup.sql
-        login_user: "{{ db_user }}"
-        login_password: "{{ db_password }}"
+        login_user: root
+        login_password: "{{ db_root_password }}"
         login_unix_socket: /var/run/mysqld/mysqld.sock
 
     - name: Eliminar el fitxer SQL temporal
